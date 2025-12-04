@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Media Agent - AI Content Creator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .platform-card:hover {
+            transform: translateY(-2px);
+        }
+        .drop-zone.dragover {
+            border-color: #0ea5e9;
+            background-color: rgba(14, 165, 233, 0.1);
+        }
+        .pulse-animation {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .tab-active {
+            border-bottom: 2px solid #0ea5e9;
+            color: #0ea5e9;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toast {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans min-h-screen">
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-white/20 p-2 rounded-lg">
+                        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold">Social Media Agent</h1>
+                        <p class="text-white/80 text-sm">AI-Powered Content Creation & Posting</p>
+                    </div>
+                </div>
+                <div id="status-indicators" class="flex items-center space-x-2">
+                    <!-- Platform status will be injected here -->
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Tabs -->
+        <div class="border-b border-gray-200 mb-8">
+            <nav class="flex space-x-8">
+                <button onclick="switchTab('create')" id="tab-create" class="tab-btn tab-active py-4 px-1 font-medium text-sm">
+                    ✍️ Create Post
+                </button>
+                <button onclick="switchTab('research')" id="tab-research" class="tab-btn py-4 px-1 font-medium text-sm text-gray-500 hover:text-gray-700">
+                    🔍 Research & Generate
+                </button>
+                <button onclick="switchTab('image')" id="tab-image" class="tab-btn py-4 px-1 font-medium text-sm text-gray-500 hover:text-gray-700">
+                    🖼️ Image Analysis
+                </button>
+                <button onclick="switchTab('history')" id="tab-history" class="tab-btn py-4 px-1 font-medium text-sm text-gray-500 hover:text-gray-700">
+                    📜 History
+                </button>
+            </nav>
+        </div>
+
+        <!-- Tab Content -->
+        <div id="content-container">
+            <!-- Create Post Tab -->
+            <div id="panel-create" class="tab-panel fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Left Column - Content Input -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Content Card -->
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-primary-100 text-primary-600 p-2 rounded-lg mr-3">📝</span>
+                                Post Content
+                            </h2>
+                            <textarea 
+                                id="post-content" 
+                                class="w-full h-40 p-4 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none transition-all"
+                                placeholder="Write your amazing content here... The AI will optimize it for each platform!"
+                            ></textarea>
+                            <div class="flex justify-between items-center mt-3">
+                                <span id="char-count" class="text-sm text-gray-500">0 characters</span>
+                                <div class="flex space-x-2">
+                                    <button onclick="enhanceContent()" class="text-primary-600 hover:text-primary-700 text-sm font-medium flex items-center">
+                                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                        </svg>
+                                        AI Enhance
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hashtags Card -->
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-blue-100 text-blue-600 p-2 rounded-lg mr-3">#</span>
+                                Hashtags
+                            </h2>
+                            <div class="flex flex-wrap gap-2" id="hashtags-container">
+                                <!-- Hashtags will be added here -->
+                            </div>
+                            <div class="flex mt-3">
+                                <input 
+                                    type="text" 
+                                    id="hashtag-input" 
+                                    class="flex-1 p-2 border border-gray-200 rounded-l-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                                    placeholder="Add hashtag (without #)"
+                                    onkeypress="if(event.key === 'Enter') addHashtag()"
+                                >
+                                <button onclick="addHashtag()" class="bg-primary-500 text-white px-4 rounded-r-lg hover:bg-primary-600 transition-colors">
+                                    Add
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Image Upload Card -->
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-purple-100 text-purple-600 p-2 rounded-lg mr-3">🖼️</span>
+                                Add Image
+                            </h2>
+                            <div 
+                                id="drop-zone-create" 
+                                class="drop-zone border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer hover:border-primary-400 transition-colors"
+                                ondragover="handleDragOver(event)" 
+                                ondragleave="handleDragLeave(event)" 
+                                ondrop="handleDrop(event, 'create')"
+                                onclick="document.getElementById('file-input-create').click()"
+                            >
+                                <input type="file" id="file-input-create" class="hidden" accept="image/*" onchange="handleFileSelect(event, 'create')">
+                                <div id="upload-placeholder-create">
+                                    <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                    </svg>
+                                    <p class="mt-2 text-sm text-gray-600">Drag & drop an image or click to browse</p>
+                                    <p class="text-xs text-gray-400 mt-1">PNG, JPG, GIF up to 10MB</p>
+                                </div>
+                                <div id="preview-container-create" class="hidden">
+                                    <img id="image-preview-create" class="max-h-48 mx-auto rounded-lg">
+                                    <button onclick="removeImage('create'); event.stopPropagation();" class="mt-2 text-red-500 hover:text-red-700 text-sm">
+                                        Remove Image
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column - Platform Selection & Post -->
+                    <div class="space-y-6">
+                        <!-- Platform Selection -->
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-green-100 text-green-600 p-2 rounded-lg mr-3">📱</span>
+                                Select Platforms
+                            </h2>
+                            <div class="space-y-3" id="platform-list">
+                                <!-- Platforms will be loaded here -->
+                            </div>
+                        </div>
+
+                        <!-- Post Preview -->
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-yellow-100 text-yellow-600 p-2 rounded-lg mr-3">👁️</span>
+                                Preview
+                            </h2>
+                            <div id="post-preview" class="bg-gray-50 rounded-xl p-4 min-h-32">
+                                <p class="text-gray-400 italic">Your post preview will appear here...</p>
+                            </div>
+                        </div>
+
+                        <!-- Post Button -->
+                        <button 
+                            id="post-button"
+                            onclick="submitPost()"
+                            class="w-full bg-gradient-to-r from-primary-500 to-purple-600 text-white py-4 rounded-xl font-semibold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                            </svg>
+                            <span>Post to Selected Platforms</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Research Tab -->
+            <div id="panel-research" class="tab-panel hidden fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Topic Input -->
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-indigo-100 text-indigo-600 p-2 rounded-lg mr-3">🎯</span>
+                                Research Topic
+                            </h2>
+                            <input 
+                                type="text" 
+                                id="research-topic" 
+                                class="w-full p-4 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                                placeholder="Enter a topic to research (e.g., 'AI trends in 2024', 'sustainable living tips')"
+                            >
+                            <p class="text-sm text-gray-500 mt-2">The AI will search the web and create engaging content based on current information.</p>
+                        </div>
+
+                        <!-- Options -->
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-pink-100 text-pink-600 p-2 rounded-lg mr-3">⚙️</span>
+                                Generation Options
+                            </h2>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-gray-700">Generate AI Image</label>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="generate-image" class="sr-only peer" checked>
+                                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
+                                    </label>
+                                </div>
+                                <div>
+                                    <label class="text-gray-700 block mb-2">Image Style</label>
+                                    <select id="image-style" class="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500">
+                                        <option value="natural">Natural</option>
+                                        <option value="vivid">Vivid</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-gray-700 block mb-2">Refinement Iterations</label>
+                                    <input type="range" id="iterations" min="1" max="5" value="2" class="w-full">
+                                    <div class="flex justify-between text-sm text-gray-500">
+                                        <span>Quick (1)</span>
+                                        <span id="iterations-value">2</span>
+                                        <span>Thorough (5)</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <label class="text-gray-700">Dry Run (Preview Only)</label>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="dry-run" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Generated Content Preview -->
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-teal-100 text-teal-600 p-2 rounded-lg mr-3">✨</span>
+                                Generated Content
+                            </h2>
+                            <div id="research-result" class="bg-gray-50 rounded-xl p-4 min-h-40">
+                                <p class="text-gray-400 italic">Generated content will appear here after research...</p>
+                            </div>
+                            <div id="research-sources" class="mt-4 hidden">
+                                <h3 class="text-sm font-medium text-gray-700 mb-2">📚 Research Sources</h3>
+                                <div id="sources-list" class="space-y-1">
+                                    <!-- Sources will be listed here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <!-- Platform Selection for Research -->
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-green-100 text-green-600 p-2 rounded-lg mr-3">📱</span>
+                                Target Platforms
+                            </h2>
+                            <div class="space-y-3" id="research-platform-list">
+                                <!-- Platforms will be loaded here -->
+                            </div>
+                        </div>
+
+                        <!-- Research Button -->
+                        <button 
+                            id="research-button"
+                            onclick="startResearch()"
+                            class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-4 rounded-xl font-semibold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                            <span>Research & Generate</span>
+                        </button>
+
+                        <!-- Use Generated Content -->
+                        <button 
+                            id="use-content-button"
+                            onclick="useGeneratedContent()"
+                            class="w-full bg-white border-2 border-primary-500 text-primary-600 py-4 rounded-xl font-semibold text-lg hover:bg-primary-50 transition-all hidden"
+                        >
+                            Use This Content →
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Image Analysis Tab -->
+            <div id="panel-image" class="tab-panel hidden fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Upload Section -->
+                    <div class="space-y-6">
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-orange-100 text-orange-600 p-2 rounded-lg mr-3">📤</span>
+                                Upload Image for Analysis
+                            </h2>
+                            <div 
+                                id="drop-zone-analyze" 
+                                class="drop-zone border-2 border-dashed border-gray-300 rounded-xl p-12 text-center cursor-pointer hover:border-primary-400 transition-colors"
+                                ondragover="handleDragOver(event)" 
+                                ondragleave="handleDragLeave(event)" 
+                                ondrop="handleDrop(event, 'analyze')"
+                                onclick="document.getElementById('file-input-analyze').click()"
+                            >
+                                <input type="file" id="file-input-analyze" class="hidden" accept="image/*" onchange="handleFileSelect(event, 'analyze')">
+                                <div id="upload-placeholder-analyze">
+                                    <svg class="mx-auto h-16 w-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                    </svg>
+                                    <p class="mt-4 text-lg text-gray-600">Drag & drop an image or click to browse</p>
+                                    <p class="text-sm text-gray-400 mt-2">AI will analyze the image and suggest captions & hashtags</p>
+                                </div>
+                                <div id="preview-container-analyze" class="hidden">
+                                    <img id="image-preview-analyze" class="max-h-64 mx-auto rounded-lg shadow-md">
+                                    <button onclick="removeImage('analyze'); event.stopPropagation();" class="mt-4 text-red-500 hover:text-red-700 text-sm font-medium">
+                                        Remove Image
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Context -->
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-cyan-100 text-cyan-600 p-2 rounded-lg mr-3">💬</span>
+                                Additional Context (Optional)
+                            </h2>
+                            <textarea 
+                                id="analysis-context" 
+                                class="w-full h-24 p-4 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
+                                placeholder="Add any context about the image (e.g., 'This is from my morning hike', 'Product photo for my bakery')"
+                            ></textarea>
+                        </div>
+
+                        <!-- Analyze Button -->
+                        <button 
+                            id="analyze-button"
+                            onclick="analyzeImage()"
+                            disabled
+                            class="w-full bg-gradient-to-r from-orange-500 to-pink-600 text-white py-4 rounded-xl font-semibold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            </svg>
+                            <span>Analyze Image with AI</span>
+                        </button>
+                    </div>
+
+                    <!-- Analysis Results -->
+                    <div class="space-y-6">
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <span class="bg-violet-100 text-violet-600 p-2 rounded-lg mr-3">🔍</span>
+                                Analysis Results
+                            </h2>
+                            <div id="analysis-results" class="space-y-4">
+                                <div class="bg-gray-50 rounded-xl p-6 text-center">
+                                    <svg class="mx-auto h-12 w-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                                    </svg>
+                                    <p class="text-gray-400 mt-4">Upload an image to see AI analysis</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Use Analysis Button -->
+                        <button 
+                            id="use-analysis-button"
+                            onclick="useAnalysisForPost()"
+                            class="w-full bg-white border-2 border-primary-500 text-primary-600 py-4 rounded-xl font-semibold text-lg hover:bg-primary-50 transition-all hidden"
+                        >
+                            Use for New Post →
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Tab -->
+            <div id="panel-history" class="tab-panel hidden fade-in">
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-lg font-semibold text-gray-800 mb-6 flex items-center">
+                        <span class="bg-gray-100 text-gray-600 p-2 rounded-lg mr-3">📜</span>
+                        Recent Posts
+                    </h2>
+                    <div id="history-list" class="space-y-4">
+                        <div class="text-center py-12 text-gray-400">
+                            <svg class="mx-auto h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <p class="mt-4">No posts yet. Start creating!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-2xl p-8 max-w-sm mx-4 text-center shadow-2xl">
+            <div class="relative mx-auto w-16 h-16">
+                <div class="absolute inset-0 border-4 border-primary-200 rounded-full"></div>
+                <div class="absolute inset-0 border-4 border-primary-600 rounded-full border-t-transparent animate-spin"></div>
+            </div>
+            <p id="loading-text" class="mt-4 text-gray-700 font-medium">Processing...</p>
+            <p id="loading-subtext" class="mt-2 text-gray-500 text-sm">This may take a moment</p>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let uploadedImages = {
+            create: null,
+            analyze: null
+        };
+        let hashtags = [];
+        let platforms = [];
+        let lastAnalysis = null;
+        let lastGeneratedContent = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStatus();
+            loadHistory();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            // Character counter
+            document.getElementById('post-content').addEventListener('input', (e) => {
+                const count = e.target.value.length;
+                document.getElementById('char-count').textContent = `${count} characters`;
+                updatePreview();
+            });
+
+            // Iterations slider
+            document.getElementById('iterations').addEventListener('input', (e) => {
+                document.getElementById('iterations-value').textContent = e.target.value;
+            });
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all panels
+            document.querySelectorAll('.tab-panel').forEach(panel => {
+                panel.classList.add('hidden');
+            });
+            
+            // Remove active state from all tabs
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-gray-500');
+            });
+            
+            // Show selected panel
+            document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+            
+            // Activate selected tab
+            const activeTab = document.getElementById(`tab-${tabName}`);
+            activeTab.classList.add('tab-active');
+            activeTab.classList.remove('text-gray-500');
+
+            // Load history if switching to history tab
+            if (tabName === 'history') {
+                loadHistory();
+            }
+        }
+
+        // Load platform status
+        async function loadStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                
+                platforms = data.platforms;
+                renderPlatforms();
+                renderStatusIndicators(data.platforms);
+            } catch (error) {
+                console.error('Failed to load status:', error);
+                showToast('Failed to load platform status', 'error');
+            }
+        }
+
+        function renderPlatforms() {
+            const platformIcons = {
+                'Twitter/X': '𝕏',
+                'LinkedIn': '🔗',
+                'Facebook': '📘',
+                'Instagram': '📷'
+            };
+            
+            const platformColors = {
+                'Twitter/X': 'from-gray-700 to-gray-900',
+                'LinkedIn': 'from-blue-600 to-blue-800',
+                'Facebook': 'from-blue-500 to-blue-700',
+                'Instagram': 'from-pink-500 via-purple-500 to-orange-400'
+            };
+
+            const html = platforms.map(p => `
+                <label class="platform-card flex items-center p-3 rounded-xl border-2 transition-all cursor-pointer ${p.configured ? 'border-gray-200 hover:border-primary-400' : 'border-gray-100 opacity-50 cursor-not-allowed'}">
+                    <input type="checkbox" name="platform" value="${p.name.toLowerCase().replace('/x', '')}" 
+                        class="sr-only peer" ${p.configured ? 'checked' : 'disabled'}>
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br ${platformColors[p.name]} flex items-center justify-center text-white text-lg">
+                        ${platformIcons[p.name]}
+                    </div>
+                    <div class="ml-3 flex-1">
+                        <p class="font-medium text-gray-800">${p.name}</p>
+                        <p class="text-xs ${p.configured ? 'text-green-600' : 'text-gray-400'}">
+                            ${p.configured ? '✓ Connected' : 'Not configured'}
+                        </p>
+                    </div>
+                    <div class="w-5 h-5 rounded border-2 border-gray-300 peer-checked:bg-primary-500 peer-checked:border-primary-500 flex items-center justify-center">
+                        <svg class="w-3 h-3 text-white hidden peer-checked:block" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
+                        </svg>
+                    </div>
+                </label>
+            `).join('');
+
+            document.getElementById('platform-list').innerHTML = html;
+            document.getElementById('research-platform-list').innerHTML = html;
+
+            // Add change listeners for preview update
+            document.querySelectorAll('input[name="platform"]').forEach(checkbox => {
+                checkbox.addEventListener('change', updatePreview);
+            });
+        }
+
+        function renderStatusIndicators(platforms) {
+            const html = platforms.map(p => `
+                <div class="flex items-center space-x-1 bg-white/20 px-2 py-1 rounded-lg text-sm">
+                    <span class="w-2 h-2 rounded-full ${p.configured ? 'bg-green-400' : 'bg-red-400'}"></span>
+                    <span>${p.name.split('/')[0]}</span>
+                </div>
+            `).join('');
+            document.getElementById('status-indicators').innerHTML = html;
+        }
+
+        // Image handling
+        function handleDragOver(event) {
+            event.preventDefault();
+            event.currentTarget.classList.add('dragover');
+        }
+
+        function handleDragLeave(event) {
+            event.currentTarget.classList.remove('dragover');
+        }
+
+        function handleDrop(event, type) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('dragover');
+            const files = event.dataTransfer.files;
+            if (files.length > 0) {
+                processFile(files[0], type);
+            }
+        }
+
+        function handleFileSelect(event, type) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                processFile(files[0], type);
+            }
+        }
+
+        async function processFile(file, type) {
+            if (!file.type.startsWith('image/')) {
+                showToast('Please upload an image file', 'error');
+                return;
+            }
+
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById(`image-preview-${type}`).src = e.target.result;
+                document.getElementById(`upload-placeholder-${type}`).classList.add('hidden');
+                document.getElementById(`preview-container-${type}`).classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+
+            // Upload file
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                showLoading('Uploading image...');
+                const response = await fetch('/api/upload-image', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    uploadedImages[type] = data.path;
+                    showToast('Image uploaded successfully', 'success');
+                    
+                    if (type === 'analyze') {
+                        document.getElementById('analyze-button').disabled = false;
+                    }
+                    
+                    updatePreview();
+                } else {
+                    throw new Error('Upload failed');
+                }
+            } catch (error) {
+                showToast('Failed to upload image', 'error');
+                console.error(error);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function removeImage(type) {
+            uploadedImages[type] = null;
+            document.getElementById(`upload-placeholder-${type}`).classList.remove('hidden');
+            document.getElementById(`preview-container-${type}`).classList.add('hidden');
+            document.getElementById(`file-input-${type}`).value = '';
+            
+            if (type === 'analyze') {
+                document.getElementById('analyze-button').disabled = true;
+            }
+            
+            updatePreview();
+        }
+
+        // Hashtag handling
+        function addHashtag() {
+            const input = document.getElementById('hashtag-input');
+            const tag = input.value.trim().replace('#', '');
+            
+            if (tag && !hashtags.includes(tag)) {
+                hashtags.push(tag);
+                renderHashtags();
+                input.value = '';
+                updatePreview();
+            }
+        }
+
+        function removeHashtag(tag) {
+            hashtags = hashtags.filter(t => t !== tag);
+            renderHashtags();
+            updatePreview();
+        }
+
+        function renderHashtags() {
+            const container = document.getElementById('hashtags-container');
+            container.innerHTML = hashtags.map(tag => `
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm bg-primary-100 text-primary-700">
+                    #${tag}
+                    <button onclick="removeHashtag('${tag}')" class="ml-2 hover:text-primary-900">&times;</button>
+                </span>
+            `).join('');
+        }
+
+        // Preview update
+        function updatePreview() {
+            const content = document.getElementById('post-content').value;
+            const preview = document.getElementById('post-preview');
+            
+            if (!content) {
+                preview.innerHTML = '<p class="text-gray-400 italic">Your post preview will appear here...</p>';
+                return;
+            }
+
+            const selectedPlatforms = Array.from(document.querySelectorAll('input[name="platform"]:checked'))
+                .map(cb => cb.value);
+
+            let previewHtml = `
+                <p class="text-gray-800 whitespace-pre-wrap">${content}</p>
+            `;
+
+            if (hashtags.length > 0) {
+                previewHtml += `
+                    <p class="mt-2 text-primary-600">${hashtags.map(t => '#' + t).join(' ')}</p>
+                `;
+            }
+
+            if (uploadedImages.create) {
+                previewHtml += `
+                    <div class="mt-3 text-sm text-gray-500 flex items-center">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        Image attached
+                    </div>
+                `;
+            }
+
+            if (selectedPlatforms.length > 0) {
+                previewHtml += `
+                    <div class="mt-3 pt-3 border-t border-gray-200">
+                        <p class="text-xs text-gray-500">Posting to: ${selectedPlatforms.join(', ')}</p>
+                    </div>
+                `;
+            }
+
+            preview.innerHTML = previewHtml;
+        }
+
+        // Submit post
+        async function submitPost() {
+            const content = document.getElementById('post-content').value.trim();
+            if (!content) {
+                showToast('Please enter some content', 'error');
+                return;
+            }
+
+            const selectedPlatforms = Array.from(document.querySelectorAll('#platform-list input[name="platform"]:checked'))
+                .map(cb => cb.value);
+
+            if (selectedPlatforms.length === 0) {
+                showToast('Please select at least one platform', 'error');
+                return;
+            }
+
+            try {
+                showLoading('Posting to social media...', 'AI is optimizing your content for each platform');
+                
+                const response = await fetch('/api/post', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        content: content,
+                        platforms: selectedPlatforms,
+                        image_path: uploadedImages.create,
+                        hashtags: hashtags.length > 0 ? hashtags : null
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    showResults(data.results);
+                    
+                    // Clear form
+                    document.getElementById('post-content').value = '';
+                    hashtags = [];
+                    renderHashtags();
+                    removeImage('create');
+                    updatePreview();
+                } else {
+                    showToast('Failed to post: ' + (data.message || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                showToast('Failed to post content', 'error');
+                console.error(error);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Research and generate
+        async function startResearch() {
+            const topic = document.getElementById('research-topic').value.trim();
+            if (!topic) {
+                showToast('Please enter a topic to research', 'error');
+                return;
+            }
+
+            const selectedPlatforms = Array.from(document.querySelectorAll('#research-platform-list input[name="platform"]:checked'))
+                .map(cb => cb.value);
+
+            if (selectedPlatforms.length === 0) {
+                showToast('Please select at least one platform', 'error');
+                return;
+            }
+
+            try {
+                showLoading('Researching topic...', 'AI is searching the web and generating content');
+                
+                const response = await fetch('/api/research', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        topic: topic,
+                        platforms: selectedPlatforms,
+                        generate_image: document.getElementById('generate-image').checked,
+                        image_style: document.getElementById('image-style').value,
+                        max_iterations: parseInt(document.getElementById('iterations').value),
+                        dry_run: document.getElementById('dry-run').checked
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    lastGeneratedContent = data;
+                    showResearchResults(data);
+                    document.getElementById('use-content-button').classList.remove('hidden');
+                    
+                    if (!document.getElementById('dry-run').checked && data.post_results) {
+                        showToast('Content generated and posted!', 'success');
+                        showResults(data.post_results);
+                    } else {
+                        showToast('Content generated successfully!', 'success');
+                    }
+                } else {
+                    showToast('Research failed', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to research topic', 'error');
+                console.error(error);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function showResearchResults(data) {
+            let html = `
+                <div class="bg-white rounded-lg p-4 border border-gray-200">
+                    <p class="text-gray-800 whitespace-pre-wrap">${data.content}</p>
+                </div>
+            `;
+
+            if (data.image_path) {
+                html += `
+                    <div class="mt-4">
+                        <p class="text-sm font-medium text-gray-700 mb-2">🖼️ Generated Image:</p>
+                        <img src="/api/images/${data.image_path.split('/').pop()}" class="rounded-lg max-h-48 shadow-md" onerror="this.style.display='none'">
+                    </div>
+                `;
+            }
+
+            document.getElementById('research-result').innerHTML = html;
+
+            // Show sources if available
+            if (data.research_sources && data.research_sources.length > 0) {
+                document.getElementById('research-sources').classList.remove('hidden');
+                document.getElementById('sources-list').innerHTML = data.research_sources.map(source => `
+                    <a href="${source.url}" target="_blank" class="block text-sm text-primary-600 hover:text-primary-800 truncate">
+                        📄 ${source.title || source.url}
+                    </a>
+                `).join('');
+            }
+        }
+
+        function useGeneratedContent() {
+            if (lastGeneratedContent) {
+                document.getElementById('post-content').value = lastGeneratedContent.content;
+                if (lastGeneratedContent.image_path) {
+                    uploadedImages.create = lastGeneratedContent.image_path;
+                    document.getElementById('image-preview-create').src = `/api/images/${lastGeneratedContent.image_path.split('/').pop()}`;
+                    document.getElementById('upload-placeholder-create').classList.add('hidden');
+                    document.getElementById('preview-container-create').classList.remove('hidden');
+                }
+                updatePreview();
+                switchTab('create');
+                showToast('Content loaded into editor', 'success');
+            }
+        }
+
+        // Image analysis
+        async function analyzeImage() {
+            if (!uploadedImages.analyze) {
+                showToast('Please upload an image first', 'error');
+                return;
+            }
+
+            try {
+                showLoading('Analyzing image...', 'AI is examining your image');
+                
+                const response = await fetch('/api/analyze-image', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        image_path: uploadedImages.analyze,
+                        context: document.getElementById('analysis-context').value.trim() || null
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    lastAnalysis = data;
+                    showAnalysisResults(data);
+                    document.getElementById('use-analysis-button').classList.remove('hidden');
+                    showToast('Image analyzed successfully!', 'success');
+                } else {
+                    showToast('Analysis failed', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to analyze image', 'error');
+                console.error(error);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function showAnalysisResults(data) {
+            const html = `
+                <div class="space-y-4">
+                    <!-- Description -->
+                    <div class="bg-gray-50 rounded-xl p-4">
+                        <h3 class="font-medium text-gray-800 mb-2 flex items-center">
+                            <span class="mr-2">📝</span> Description
+                        </h3>
+                        <p class="text-gray-600">${data.description}</p>
+                    </div>
+
+                    <!-- Suggested Caption -->
+                    <div class="bg-primary-50 rounded-xl p-4">
+                        <h3 class="font-medium text-primary-800 mb-2 flex items-center">
+                            <span class="mr-2">✨</span> Suggested Caption
+                        </h3>
+                        <p class="text-primary-700 font-medium">${data.suggested_caption}</p>
+                    </div>
+
+                    <!-- Hashtags -->
+                    <div class="bg-blue-50 rounded-xl p-4">
+                        <h3 class="font-medium text-blue-800 mb-2 flex items-center">
+                            <span class="mr-2">#</span> Suggested Hashtags
+                        </h3>
+                        <div class="flex flex-wrap gap-2">
+                            ${data.hashtags.map(tag => `
+                                <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">#${tag}</span>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Mood & Colors -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-purple-50 rounded-xl p-4">
+                            <h3 class="font-medium text-purple-800 mb-2 flex items-center">
+                                <span class="mr-2">💭</span> Mood
+                            </h3>
+                            <p class="text-purple-700 capitalize">${data.mood}</p>
+                        </div>
+                        <div class="bg-pink-50 rounded-xl p-4">
+                            <h3 class="font-medium text-pink-800 mb-2 flex items-center">
+                                <span class="mr-2">🎨</span> Colors
+                            </h3>
+                            <div class="flex flex-wrap gap-1">
+                                ${data.colors.map(color => `
+                                    <span class="px-2 py-1 bg-pink-100 text-pink-700 rounded text-xs capitalize">${color}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('analysis-results').innerHTML = html;
+        }
+
+        function useAnalysisForPost() {
+            if (lastAnalysis) {
+                document.getElementById('post-content').value = lastAnalysis.suggested_caption;
+                hashtags = lastAnalysis.hashtags;
+                renderHashtags();
+                
+                // Copy the image
+                if (uploadedImages.analyze) {
+                    uploadedImages.create = uploadedImages.analyze;
+                    document.getElementById('image-preview-create').src = document.getElementById('image-preview-analyze').src;
+                    document.getElementById('upload-placeholder-create').classList.add('hidden');
+                    document.getElementById('preview-container-create').classList.remove('hidden');
+                }
+                
+                updatePreview();
+                switchTab('create');
+                showToast('Analysis applied to editor', 'success');
+            }
+        }
+
+        // AI Enhancement
+        async function enhanceContent() {
+            const content = document.getElementById('post-content').value.trim();
+            if (!content) {
+                showToast('Please enter some content first', 'error');
+                return;
+            }
+
+            try {
+                showLoading('Enhancing content...', 'AI is improving your post');
+                
+                const response = await fetch('/api/research', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        topic: content,
+                        platforms: ['twitter'],  // Use Twitter as baseline for concise content
+                        generate_image: false,
+                        max_iterations: 1,
+                        dry_run: true
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success && data.content) {
+                    document.getElementById('post-content').value = data.content;
+                    updatePreview();
+                    showToast('Content enhanced!', 'success');
+                } else {
+                    showToast('Enhancement failed', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to enhance content', 'error');
+                console.error(error);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // History
+        async function loadHistory() {
+            try {
+                const response = await fetch('/api/history');
+                const data = await response.json();
+                
+                if (data.posts && data.posts.length > 0) {
+                    renderHistory(data.posts);
+                }
+            } catch (error) {
+                console.error('Failed to load history:', error);
+            }
+        }
+
+        function renderHistory(posts) {
+            const container = document.getElementById('history-list');
+            
+            container.innerHTML = posts.map(post => {
+                const date = new Date(post.timestamp);
+                const formattedDate = date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+                
+                const platformResults = Object.entries(post.results || {}).map(([platform, result]) => `
+                    <span class="inline-flex items-center px-2 py-1 rounded text-xs ${result.success ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                        ${result.success ? '✓' : '✗'} ${platform}
+                    </span>
+                `).join('');
+
+                return `
+                    <div class="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-xs text-gray-500">${formattedDate}</span>
+                            <div class="flex flex-wrap gap-1">${platformResults}</div>
+                        </div>
+                        <p class="text-gray-800 line-clamp-3">${post.content}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Show post results
+        function showResults(results) {
+            let successCount = 0;
+            let resultHtml = '<div class="mt-4 space-y-2">';
+            
+            for (const [platform, result] of Object.entries(results)) {
+                if (result.success) successCount++;
+                resultHtml += `
+                    <div class="flex items-center justify-between p-3 rounded-lg ${result.success ? 'bg-green-50' : 'bg-red-50'}">
+                        <span class="font-medium ${result.success ? 'text-green-700' : 'text-red-700'}">
+                            ${result.success ? '✓' : '✗'} ${platform}
+                        </span>
+                        ${result.post_url ? `<a href="${result.post_url}" target="_blank" class="text-primary-600 hover:text-primary-800 text-sm">View Post →</a>` : ''}
+                        ${result.error ? `<span class="text-red-600 text-sm">${result.error}</span>` : ''}
+                    </div>
+                `;
+            }
+            
+            resultHtml += '</div>';
+            
+            // Show in preview area
+            document.getElementById('post-preview').innerHTML = `
+                <div class="text-center">
+                    <div class="text-4xl mb-2">${successCount > 0 ? '🎉' : '😔'}</div>
+                    <p class="font-medium text-gray-800">${successCount} of ${Object.keys(results).length} posts successful</p>
+                </div>
+                ${resultHtml}
+            `;
+        }
+
+        // Toast notifications
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500',
+                warning: 'bg-yellow-500'
+            };
+            
+            const icons = {
+                success: '✓',
+                error: '✗',
+                info: 'ℹ',
+                warning: '⚠'
+            };
+
+            toast.className = `toast ${colors[type]} text-white px-4 py-3 rounded-lg shadow-lg flex items-center space-x-2 min-w-64`;
+            toast.innerHTML = `
+                <span class="text-lg">${icons[type]}</span>
+                <span>${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s ease-out reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // Loading overlay
+        function showLoading(text = 'Processing...', subtext = 'This may take a moment') {
+            document.getElementById('loading-text').textContent = text;
+            document.getElementById('loading-subtext').textContent = subtext;
+            document.getElementById('loading-overlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading-overlay').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

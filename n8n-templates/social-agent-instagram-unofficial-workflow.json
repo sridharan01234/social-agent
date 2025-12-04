@@ -1,0 +1,399 @@
+{
+  "name": "Social Media Content Creator - Instagram (Unofficial API)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "social-agent-instagram-unofficial",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "social-agent-instagram-unofficial-webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"api_key\": \"{{ $env.TAVILY_API_KEY }}\",\n  \"query\": \"{{ $json.topic }} tips recommendations best practices\",\n  \"search_depth\": \"basic\",\n  \"max_results\": 5,\n  \"include_answer\": true\n}",
+        "options": {}
+      },
+      "id": "tavily-search",
+      "name": "Research Topic (Tavily)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an expert Instagram content creator. Create engaging Instagram post caption based on the given topic and research.\n\nRules:\n1. Keep it engaging but can be longer (up to 2200 chars) - Instagram allows longer captions\n2. Use 3-5 relevant emojis strategically placed\n3. Start with a hook to grab attention\n4. Include a call-to-action (save this post, share with a friend, comment below)\n5. Add 20-30 relevant hashtags at the end (mix of popular and niche)\n6. Use line breaks for readability\n7. Make it personal and relatable\n8. Reference specific insights from the research\n\nTopic: {{ $('Webhook Trigger').item.json.topic }}\n\nResearch Summary:\n{{ $json.answer }}\n\nResearch Sources:\n{{ $json.results.map(r => '- ' + r.title + ': ' + r.content.substring(0, 200)).join('\\n') }}\n\nCreate an engaging Instagram caption:",
+              "role": "user"
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.7,
+          "maxTokens": 1000
+        }
+      },
+      "id": "generate-content",
+      "name": "Generate Content (OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [660, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-credentials",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "messages": {
+          "values": [
+            {
+              "content": "=Evaluate this Instagram caption for quality. Score it 1-10 based on:\n- Hook effectiveness (first line grabs attention)\n- Engagement potential\n- Call-to-action presence\n- Hashtag strategy (mix of popular and niche)\n- Readability and formatting\n- Emoji usage\n\nCaption:\n{{ $json.message.content }}\n\nRespond with ONLY a JSON object in this exact format:\n{\"score\": <number>, \"feedback\": \"<brief feedback>\", \"approved\": <true if score >= 7, false otherwise>}",
+              "role": "user"
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.3,
+          "maxTokens": 200
+        }
+      },
+      "id": "evaluate-content",
+      "name": "Evaluate Quality (OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [880, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-credentials",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "quality-check",
+              "leftValue": "={{ JSON.parse($json.message.content).approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "quality-check",
+      "name": "Quality Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1100, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o",
+        "messages": {
+          "values": [
+            {
+              "content": "=Create a detailed DALL-E image prompt for an Instagram post about this topic. The image should be:\n- Highly visual and Instagram-worthy\n- Square format (1:1 ratio) optimized\n- Aesthetic and eye-catching\n- Professional quality\n- Relevant to the content\n- Suitable for the Instagram feed aesthetic\n\nTopic: {{ $('Webhook Trigger').item.json.topic }}\nCaption: {{ $('Generate Content (OpenAI)').item.json.message.content.substring(0, 500) }}\n\nRespond with ONLY the image prompt, no explanations. Keep it under 500 characters.",
+              "role": "user"
+            }
+          ]
+        },
+        "options": {
+          "temperature": 0.7,
+          "maxTokens": 200
+        }
+      },
+      "id": "generate-image-prompt",
+      "name": "Generate Image Prompt",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [1320, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-credentials",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "generate",
+        "model": "dall-e-3",
+        "prompt": "={{ $json.message.content }}",
+        "options": {
+          "size": "1024x1024",
+          "quality": "hd",
+          "style": "natural"
+        }
+      },
+      "id": "generate-image",
+      "name": "Generate Image (DALL-E)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [1540, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "openai-credentials",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.data[0].url }}",
+        "sendHeaders": false,
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "download-image",
+      "name": "Download Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1760, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "python",
+        "code": "=import os\nimport tempfile\nimport requests\nfrom instagrapi import Client\n\n# Get credentials from environment\nusername = os.getenv('INSTAGRAM_USERNAME')\npassword = os.getenv('INSTAGRAM_PASSWORD')\n\nif not username or not password:\n    return {'error': 'Instagram credentials not configured'}\n\n# Get content and image data\ncontent = $input.item.json.message.content  # From Generate Content\nimage_data = $input.item.json.data  # Binary image data from download\n\n# Save image to temporary file\ntemp_dir = tempfile.mkdtemp()\nimage_path = os.path.join(temp_dir, 'instagram_post.jpg')\n\nwith open(image_path, 'wb') as f:\n    f.write(image_data)\n\n# Initialize Instagram client\nclient = Client()\nclient.login(username, password)\n\n# Post to Instagram\ntry:\n    media = client.photo_upload(\n        path=image_path,\n        caption=content\n    )\n    \n    # Clean up temp file\n    os.unlink(image_path)\n    os.rmdir(temp_dir)\n    \n    return {\n        'success': True,\n        'post_id': str(media.pk),\n        'post_url': f'https://www.instagram.com/p/{media.code}/',\n        'platform': 'instagram'\n    }\n    \nexcept Exception as e:\n    # Clean up temp file on error\n    try:\n        os.unlink(image_path)\n        os.rmdir(temp_dir)\n    except:\n        pass\n    \n    return {\n        'success': False,\n        'error': str(e),\n        'platform': 'instagram'\n    }",
+        "inputs": {
+          "input": "={{ $('Generate Content (OpenAI)').item }}"
+        }
+      },
+      "id": "post-to-instagram",
+      "name": "Post to Instagram (Instagrapi)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 3.2,
+      "position": [1980, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "webhook-response",
+      "name": "Webhook Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [2200, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "boolean": [],
+          "number": [],
+          "string": [
+            {
+              "name": "status",
+              "value": "error"
+            },
+            {
+              "name": "message",
+              "value": "Content quality check failed. Please try again with a different topic."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "quality-failed-response",
+      "name": "Quality Failed Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1320, 500]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Research Topic (Tavily)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Topic (Tavily)": {
+      "main": [
+        [
+          {
+            "node": "Generate Content (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Content (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Quality (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Quality (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Quality Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quality Check": {
+      "main": [
+        [
+          {
+            "node": "Generate Image Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Quality Failed Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image Prompt": {
+      "main": [
+        [
+          {
+            "node": "Generate Image (DALL-E)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image (DALL-E)": {
+      "main": [
+        [
+          {
+            "node": "Download Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Image": {
+      "main": [
+        [
+          {
+            "node": "Post to Instagram (Instagrapi)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Instagram (Instagrapi)": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quality Failed Response": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "Social Media",
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "name": "AI Content",
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "name": "Instagram",
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    },
+    {
+      "name": "Unofficial API",
+      "createdAt": "2024-12-04T00:00:00.000Z",
+      "updatedAt": "2024-12-04T00:00:00.000Z"
+    }
+  ],
+  "triggerCount": 0,
+  "updatedAt": "2024-12-04T00:00:00.000Z",
+  "versionId": "1"
+}
